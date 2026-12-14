@@ -497,8 +497,9 @@ class DensifyTests(unittest.TestCase):
     def test_bridges_and_tunnels_are_left_alone(self):
         for tags in ({"highway": "tertiary", "bridge": "yes"},
                      {"highway": "tertiary", "tunnel": "yes"}):
+            # Tunnel bekommen eigene Zwischenknoten (tunnel_node_m), max_edge_m gilt nur fuer normale Wege
             net = ne.collect_network(self._long_road(tags), SELECTION,
-                                     ne.NetworkOptions(max_edge_m=80))
+                                     ne.NetworkOptions(max_edge_m=80, tunnel_node_m=0))
             self.assertEqual(len(net.ways[0].nodes), 2, tags)
 
     def test_shared_junction_nodes_stay_shared(self):
@@ -807,6 +808,54 @@ class BridgeBuiltFirstTests(unittest.TestCase):
                                                    min_road_track_m=0))
         kinds = [w.kind for w in net.ways if w.art == 0]
         self.assertEqual(kinds[0], ne.KIND_BRIDGE)
+
+
+class TunnelAndSwitchTests(unittest.TestCase):
+
+    def test_long_tunnel_gets_intermediate_nodes(self):
+        pts = [node(1, 0, 0), node(2, 400, 0)]
+        osm = make_osm(pts, [Way(1, [1, 2], {"railway": "rail", "tunnel": "yes"})])
+        net = ne.collect_network(osm, SELECTION, ne.NetworkOptions(merge_junctions_m=0))
+        tunnel = [w for w in net.ways if w.kind == ne.KIND_TUNNEL][0]
+        self.assertGreaterEqual(len(tunnel.nodes), 8)
+        self.assertGreater(net.stats["tunnel_nodes_added"], 0)
+
+    def test_tunnel_densify_can_be_switched_off(self):
+        pts = [node(1, 0, 0), node(2, 400, 0)]
+        osm = make_osm(pts, [Way(1, [1, 2], {"railway": "rail", "tunnel": "yes"})])
+        net = ne.collect_network(osm, SELECTION, ne.NetworkOptions(merge_junctions_m=0, tunnel_node_m=0))
+        tunnel = [w for w in net.ways if w.kind == ne.KIND_TUNNEL][0]
+        self.assertEqual(len(tunnel.nodes), 2)
+
+    def _switch_network(self):
+        # Hauptgleis 1-2-3-4 (gerade, Punkt 2 nur 10 m vom Abzweig 3 entfernt... Abzweig bei x=300),
+        # Abzweig 3-5
+        pts = [node(1, 0, 0), node(2, 290, 0.2), node(3, 300, 0), node(4, 600, 0), node(5, 600, 80)]
+        ways = [
+            Way(1, [1, 2, 3, 4], {"railway": "rail"}),
+            Way(2, [3, 5], {"railway": "rail"}),
+        ]
+        return make_osm(pts, ways)
+
+    def test_shape_point_next_to_switch_is_removed(self):
+        opt = ne.NetworkOptions(merge_junctions_m=0, max_edge_m=0, min_segment_m=0, simplify_tolerance_m=0,
+                                min_switch_edge_m=25.0)
+        net = ne.collect_network(self._switch_network(), SELECTION, opt)
+        self.assertGreaterEqual(net.stats.get("switch_points_removed", 0), 1)
+
+    def test_switch_clearing_off_keeps_points(self):
+        opt = ne.NetworkOptions(merge_junctions_m=0, max_edge_m=0, min_segment_m=0, simplify_tolerance_m=0,
+                                min_switch_edge_m=0)
+        net = ne.collect_network(self._switch_network(), SELECTION, opt)
+        self.assertNotIn("switch_points_removed", net.stats)
+
+    def test_switch_clearing_keeps_curves(self):
+        pts = [node(1, 0, 0), node(2, 290, 30), node(3, 300, 0), node(4, 600, 0), node(5, 600, 80)]
+        osm = make_osm(pts, [Way(1, [1, 2, 3, 4], {"railway": "rail"}), Way(2, [3, 5], {"railway": "rail"})])
+        opt = ne.NetworkOptions(merge_junctions_m=0, max_edge_m=0, min_segment_m=0, simplify_tolerance_m=0)
+        net = ne.collect_network(osm, SELECTION, opt)
+        self.assertNotIn("switch_points_removed", net.stats)
+
 
 if __name__ == "__main__":
     unittest.main()

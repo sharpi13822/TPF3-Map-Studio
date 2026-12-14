@@ -233,6 +233,15 @@ class NetworkOptions:
     # Gelaende ab, mit Knoten alle 80 m und der Gleisterrasse (Heightmap) auf 0,5 %.
     # Bruecken und Tunnel bleiben unveraendert. 0 = aus.
     max_edge_m: float = 80.0
+    # Tunnel bekommen ebenfalls Zwischenknoten (Abstand in m). Ohne sie hat ein Tunnel nur zwei Knoten
+    # (die Portale) und liegt geradlinig dazwischen: In Taelern und Mulden ragt er dann aus dem Gelaende.
+    # Mit Zwischenknoten kann der Mod jeden einzeln unter das Gelaende legen. 0 = aus.
+    tunnel_node_m: float = 50.0
+    # Gleisknoten (Formpunkte) naeher als dieser Abstand an einem Gleisabzweig (Weiche) entfallen, solange
+    # die Linie sich dadurch um hoechstens 1,5 m aendert. Das Spiel braucht auf den Kanten vor einer
+    # Weiche gerade, ausreichend lange Stuecke; Formpunkte direkt am Abzweig lassen die Weiche scheitern.
+    # 0 = aus.
+    min_switch_edge_m: float = 25.0
     # Die zusaetzlichen Knoten werden auf der URSPRUENGLICHEN OSM-Linie gesetzt (echte OSM-Punkte),
     # nicht auf der vereinfachten Sehne. Grund: Nach der Vereinfachung (3 m) bestehen zwei parallele
     # Gleise in einer Kurve aus langen Sehnen mit Knoten an verschiedenen Stellen; ihr Abstand
@@ -716,6 +725,78 @@ def drop_bridges_without_crossing(network: "Network", min_free_m: float) -> int:
             changed += 1
 
     return changed
+
+
+def clear_rail_junctions(network: "Network", min_edge_m: float) -> int:
+    """
+    Entfernt Formpunkte von Gleisen, die naeher als min_edge_m an einem Abzweigknoten (Weiche) liegen.
+
+    Ein Abzweigknoten ist ein Gleisknoten mit mindestens drei verschiedenen Nachbarknoten. Entfernt wird
+    nur ein Formpunkt, der in genau einem normalen Gleisweg vorkommt und nicht Anfang oder Ende ist,
+    und nur wenn die Linie danach hoechstens 1,5 m abweicht. Liefert die Zahl entfernter Punkte.
+    """
+
+    if not min_edge_m or min_edge_m <= 0:
+        return 0
+
+    nodes = network.nodes
+    rail = [w for w in network.ways if w.art == ART_TRACK]
+
+    neighbours: dict[int, set[int]] = {}
+    uses: dict[int, int] = {}
+
+    for way in rail:
+        for nid in way.nodes:
+            uses[nid] = uses.get(nid, 0) + 1
+        for a, b in zip(way.nodes, way.nodes[1:]):
+            neighbours.setdefault(a, set()).add(b)
+            neighbours.setdefault(b, set()).add(a)
+
+    junctions = {n for n, nb in neighbours.items() if len(nb) >= 3}
+
+    if not junctions:
+        return 0
+
+    removed = 0
+
+    for way in rail:
+
+        if way.kind != KIND_NORMAL or len(way.nodes) < 3:
+            continue
+
+        ids = list(way.nodes)
+
+        for j in [n for n in ids if n in junctions]:
+
+            jx, jy = nodes[j - 1]
+            k = 1
+
+            while k < len(ids) - 1 and len(ids) > 2:
+
+                nid = ids[k]
+
+                if nid in junctions or uses.get(nid, 0) != 1:
+                    k += 1
+                    continue
+
+                x, y = nodes[nid - 1]
+
+                if math.hypot(x - jx, y - jy) >= min_edge_m:
+                    k += 1
+                    continue
+
+                if _point_segment_distance(
+                    (x, y), nodes[ids[k - 1] - 1], nodes[ids[k + 1] - 1]
+                ) > 1.5:
+                    k += 1
+                    continue
+
+                del ids[k]
+                removed += 1
+
+        way.nodes = ids
+
+    return removed
 
 
 def unify_track_templates(network: "Network") -> int:
@@ -1371,6 +1452,9 @@ def collect_network(osm, selection, options: NetworkOptions | None = None) -> Ne
         if kind == KIND_NORMAL and opt.max_edge_m and opt.max_edge_m > 0:
             ids, added = _densify(network, ids, opt.max_edge_m)
             stats["nodes_added"] = stats.get("nodes_added", 0) + added
+        elif kind == KIND_TUNNEL and opt.tunnel_node_m and opt.tunnel_node_m > 0:
+            ids, added = _densify(network, ids, opt.tunnel_node_m)
+            stats["tunnel_nodes_added"] = stats.get("tunnel_nodes_added", 0) + added
 
         network.ways.append(
             NetWay(
@@ -1410,6 +1494,11 @@ def collect_network(osm, selection, options: NetworkOptions | None = None) -> Ne
 
     if spaced:
         stats["tracks_spaced"] = spaced
+
+    if opt.min_switch_edge_m and opt.min_switch_edge_m > 0:
+        cleared = clear_rail_junctions(network, opt.min_switch_edge_m)
+        if cleared:
+            stats["switch_points_removed"] = cleared
 
     if opt.unify_track_templates:
         unified = unify_track_templates(network)

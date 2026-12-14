@@ -44,6 +44,19 @@ local PAAR_RADIUS = 6
 -- Bruecken, die angehoben wurden, bleiben unveraendert. 0 = aus (wie v20).
 local GLEIS_ABSENKUNG = 0.4
 
+-- v22: Gleisprofil glaetten. Die Hoehen der Gleisknoten kommen einzeln aus dem Gelaende; die Steigungsbegrenzung
+-- danach knickt das Profil dort, wo sie greift, und es entstehen ploetzliche Steigungswechsel (im Spiel als
+-- Rampe mit Erdnarben neben dem Gleis). Vorher wird das Profil entlang jedes Gleisweges geglaettet; dabei
+-- darf ein Knoten hoechstens GLEIS_GLAETT_MAX m vom Gelaende abweichen. Anfang, Ende und Abzweigknoten
+-- bleiben unveraendert. 0 Durchgaenge = aus (wie v21).
+local GLEIS_GLAETT_DURCHGAENGE = 8
+local GLEIS_GLAETT_MAX = 1.0
+
+-- v22: Tunnel: Zwischenknoten liegen mindestens so viel unter dem tiefsten Gelaende in ihrer Naehe (in m),
+-- damit der Tunnel in Mulden nicht aus dem Gelaende ragt. Die Portale bleiben am Gelaende. 0 = aus.
+local TUNNEL_UEBERDECKUNG_GLEIS = 7
+local TUNNEL_UEBERDECKUNG_STRASSE = 6
+
 -- v17d: schreibt zusaetzliche Diagnosezeilen (DIAGGELAENDE, DIAGPAAR) ins Log, aendert nichts am Bau.
 local DIAGNOSE_PAARE = true
 
@@ -1541,7 +1554,7 @@ local function planeHoehen(Z)
 	local segs = {}
 	for _, w in ipairs(Z.wege) do
 		local ids, g = w.n, maxGefaelle(w)
-		if (w.t or 0) == 0 then
+		if (w.t or 0) == 0 or (w.t == 2 and #ids >= 3) then
 			for k = 1, #ids - 1 do
 				if hoehe[ids[k]] and hoehe[ids[k + 1]] then
 					segs[#segs + 1] = { ids[k], ids[k + 1], dist(ids[k], ids[k + 1]), g }
@@ -1674,6 +1687,97 @@ local function planeHoehen(Z)
 		logw(string.format("Bruecken: %d, davon angehoben %d (mittel %.1f m, max %.1f m)", nBr, nHeb, nHeb > 0 and summeLift / nHeb or 0, maxLift))
 	end
 
+	-- v22: Tunnel. Portale bleiben am Gelaende (fest), Zwischenknoten werden unter das tiefste Gelaende in
+	-- ihrer Naehe gelegt; die Steigungsbegrenzung unten verbindet sie mit den Portalen.
+	if TUNNEL_UEBERDECKUNG_GLEIS > 0 or TUNNEL_UEBERDECKUNG_STRASSE > 0 then
+		local okT, errT = pcall(function()
+			local nT, nKn, summeT = 0, 0, 0
+			for _, w in ipairs(Z.wege) do
+				local ids = w.n
+				if w.t == 2 and #ids >= 3 and hoehe[ids[1]] and hoehe[ids[#ids]] then
+					local deck = ((w.art or 0) == 1) and TUNNEL_UEBERDECKUNG_GLEIS or TUNNEL_UEBERDECKUNG_STRASSE
+					nT = nT + 1
+					fest[ids[1]] = true
+					fest[ids[#ids]] = true
+					local cum, l = { 0 }, 0
+					for k = 2, #ids do l = l + dist(ids[k - 1], ids[k]) cum[k] = l end
+					local za, zb = hoehe[ids[1]], hoehe[ids[#ids]]
+					for k = 2, #ids - 1 do
+						local p = Z.knoten[ids[k]]
+						local tief = T.getHeightAt(api.type.Vec2f.new(p[1], p[2]))
+						for _, nb in ipairs({ k - 1, k + 1 }) do
+							local q = Z.knoten[ids[nb]]
+							local dl = dist(ids[k], ids[nb])
+							for _, f in ipairs({ 15, 30 }) do
+								if dl > f then
+									local t = f / dl
+									local gh = T.getHeightAt(api.type.Vec2f.new(p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t))
+									if gh < tief then tief = gh end
+								end
+							end
+						end
+						local lin = (l > 0) and (za + (zb - za) * cum[k] / l) or za
+						local ziel = math.min(lin, tief - deck)
+						summeT = summeT + (hoehe[ids[k]] - ziel)
+						nKn = nKn + 1
+						hoehe[ids[k]] = ziel
+					end
+				end
+			end
+			logw(string.format("Tunnel: %d, Zwischenknoten %d unter das Gelaende gelegt (mittel %.1f m)", nT, nKn, nKn > 0 and summeT / nKn or 0))
+		end)
+		if not okT then logw("FEHLER bei Tunnelplanung (ignoriert):", errT) end
+	end
+
+	-- v22: Gleisprofil glaetten (siehe GLEIS_GLAETT_DURCHGAENGE oben).
+	if GLEIS_GLAETT_DURCHGAENGE and GLEIS_GLAETT_DURCHGAENGE > 0 then
+		local okG, errG = pcall(function()
+			local nutz = {}
+			for _, w in ipairs(Z.wege) do
+				for _, id in ipairs(w.n) do nutz[id] = (nutz[id] or 0) + 1 end
+			end
+			local nW, nK, summe, maxD = 0, 0, 0, 0
+			for _, w in ipairs(Z.wege) do
+				local ids = w.n
+				if (w.art or 0) == 1 and (w.t or 0) == 0 and #ids >= 3 then
+					local h0, h, frei = {}, {}, {}
+					for k, id in ipairs(ids) do
+						h0[k], h[k] = hoehe[id], hoehe[id]
+						frei[k] = k > 1 and k < #ids and nutz[id] == 1 and not fest[id] and hoehe[id] ~= nil
+					end
+					for _ = 1, GLEIS_GLAETT_DURCHGAENGE do
+						local neu = {}
+						for k = 2, #ids - 1 do
+							if frei[k] and h[k - 1] and h[k + 1] then
+								local v = 0.25 * h[k - 1] + 0.5 * h[k] + 0.25 * h[k + 1]
+								if v > h0[k] + GLEIS_GLAETT_MAX then v = h0[k] + GLEIS_GLAETT_MAX end
+								if v < h0[k] - GLEIS_GLAETT_MAX then v = h0[k] - GLEIS_GLAETT_MAX end
+								neu[k] = v
+							end
+						end
+						for k, v in pairs(neu) do h[k] = v end
+					end
+					local geaendert = false
+					for k = 2, #ids - 1 do
+						if frei[k] then
+							local d = math.abs(h[k] - h0[k])
+							if d > 0.001 then
+								hoehe[ids[k]] = h[k]
+								nK = nK + 1
+								summe = summe + d
+								if d > maxD then maxD = d end
+								geaendert = true
+							end
+						end
+					end
+					if geaendert then nW = nW + 1 end
+				end
+			end
+			logw(string.format("Gleisprofil geglaettet: %d Wege, %d Knoten (Aenderung mittel %.2f m, max %.2f m)", nW, nK, nK > 0 and summe / nK or 0, maxD))
+		end)
+		if not okG then logw("FEHLER bei Profilglaettung (ignoriert):", errG) end
+	end
+
 	-- v17: Folgeknoten der Parallelgleise (siehe KOPPLUNG oben). Fehler hier duerfen nie stoppen:
 	-- ohne gueltige Liste bleibt es beim Verhalten von v16.
 	local folgerListe, folg = {}, {}
@@ -1744,7 +1848,7 @@ local function planeHoehen(Z)
 	-- innere Knoten von Bruecken/Tunneln: linear zwischen den geplanten Enden
 	for _, w in ipairs(Z.wege) do
 		local ids = w.n
-		if (w.t or 0) ~= 0 and #ids >= 3 and hoehe[ids[1]] and hoehe[ids[#ids]] then
+		if (w.t or 0) == 1 and #ids >= 3 and hoehe[ids[1]] and hoehe[ids[#ids]] then
 			local summe, l = { 0 }, 0
 			for k = 2, #ids do
 				l = l + dist(ids[k - 1], ids[k])
