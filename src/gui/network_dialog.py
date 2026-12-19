@@ -22,12 +22,15 @@ from PySide6.QtWidgets import (
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
+    QWidget,
 )
 
 from src.heightmap.station_export import (
@@ -86,7 +89,21 @@ class NetworkDialog(QDialog):
         self.setWindowTitle(tr("Straßen und Gleise für das Spiel"))
         self.setMinimumWidth(560)
 
-        layout = QVBoxLayout(self)
+        # Die Einstellungen liegen in einem Scrollbereich, damit der Dialog
+        # auch auf kleinen Bildschirmen bis zum Ende bedienbar bleibt.
+        # Statuszeile und Knoepfe stehen darunter und bleiben immer sichtbar.
+        outer = QVBoxLayout(self)
+
+        self._scroll_area = QScrollArea()
+        self._scroll_area.setWidgetResizable(True)
+        self._scroll_area.setFrameShape(QFrame.NoFrame)
+        self._scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+
+        self._scroll_content = QWidget()
+        self._scroll_area.setWidget(self._scroll_content)
+        outer.addWidget(self._scroll_area, 1)
+
+        layout = QVBoxLayout(self._scroll_content)
 
         info = QLabel(
             tr("Erzeugt aus den geladenen OSM-Wegen einen Mod für Transport "
@@ -329,10 +346,10 @@ class NetworkDialog(QDialog):
         )
         self.status_label.setWordWrap(True)
         self.status_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        layout.addWidget(self.status_label)
+        outer.addWidget(self.status_label)
 
         row = QHBoxLayout()
-        layout.addLayout(row)
+        outer.addLayout(row)
 
         self.compute_button = QPushButton(tr("Netz berechnen"))
         self.compute_button.clicked.connect(self._compute)
@@ -355,6 +372,43 @@ class NetworkDialog(QDialog):
         close_button = QPushButton(tr("Schließen"))
         close_button.clicked.connect(self.reject)
         row.addWidget(close_button)
+
+        self._fit_to_screen()
+
+    def _fit_to_screen(self, available=None):
+        """
+        Startgroesse: so gross, dass moeglichst alles sichtbar ist, aber nie
+        groesser als der nutzbare Bildschirm. Reicht der Platz nicht, scrollt
+        die Seite (Statuszeile und Knoepfe bleiben unten stehen).
+        `available` (QRect) dient nur den Tests, sonst gilt der Bildschirm.
+        """
+
+        if available is None:
+
+            screen = self.screen() or QApplication.primaryScreen()
+
+            if screen is None:
+                return
+
+            available = screen.availableGeometry()
+
+        content = self._scroll_content.sizeHint()
+        bottom = (
+            self.status_label.sizeHint().height()
+            + self.compute_button.sizeHint().height()
+        )
+
+        # Platz fuer Rahmen, Titelleiste und den senkrechten Rollbalken
+        want_w = content.width() + 60
+        want_h = content.height() + bottom + 60
+
+        max_w = max(480, int(available.width() * 0.95))
+        max_h = max(360, int(available.height() * 0.90))
+
+        self.resize(
+            min(max(want_w, self.minimumSizeHint().width()), max_w),
+            min(want_h, max_h),
+        )
 
     # ---------------------------------------------------------
 

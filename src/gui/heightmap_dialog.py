@@ -168,8 +168,8 @@ DEFAULT_ENFORCE_TRANSITION_M = 60.0
 # Trassen/Siedlungen einebnen: Breite der Glaettung (Sigma)
 DEFAULT_FLATTEN_SIGMA_M = 60.0
 
-# Der Knopf "Straßen und Gleise..." (Mod, der im Spiel Straßen und Gleise baut) ist vorerst ausgeblendet:
-# Der Mod wird nicht weiterverfolgt. Auf True setzen, um ihn wieder einzublenden.
+# Der Knopf "Straßen und Gleise..." (Mod, der im Spiel Straßen und Gleise baut) bleibt sichtbar,
+# der Mod wird aber nicht weiterentwickelt. Auf False setzen, um ihn auszublenden.
 SHOW_ROADS_AND_TRACKS_BUTTON = True
 
 # Grenzen der beiden Weichzeichner-Felder (in m). Das Raster hat 4 m je Pixel: Unter etwa 4 m

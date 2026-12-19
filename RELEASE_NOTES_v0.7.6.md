@@ -1,0 +1,29 @@
+# TPF3 Map Studio v0.7.6
+
+## Deutsch
+
+### Behoben
+
+- **Dialog „Straßen und Gleise für das Spiel“ ließ sich nicht bis zum Ende scrollen**: Auf kleineren Bildschirmen war das Fenster höher als der Bildschirm, das untere Ende mit den Knöpfen war nicht erreichbar. Die Einstellungen liegen jetzt in einem Scrollbereich, Statuszeile und Knöpfe stehen fest unten, und das Fenster passt sich beim Öffnen der Bildschirmgröße an. Danke an ollidort für den Hinweis.
+
+### Download
+
+`TPF3-Map-Studio-v0.7.6-win64.zip` entpacken und `TPF3-Map-Studio.exe` starten.
+
+SHA-256: `wird nach dem Bauen eingetragen`
+
+Das Studio ist kostenlos. Wer mag, kann mir einen Kaffee spendieren: https://paypal.me/PEttelt
+
+## English
+
+### Fixed
+
+- **The "Roads and tracks for the game" dialog could not be scrolled to the end**: On smaller screens the window was taller than the screen and the bottom with the buttons could not be reached. The settings now sit in a scroll area, the status line and buttons stay fixed at the bottom, and the window fits the screen size when it opens. Thanks to ollidort for the report.
+
+### Download
+
+Unzip `TPF3-Map-Studio-v0.7.6-win64.zip` and start `TPF3-Map-Studio.exe`.
+
+SHA-256: `added after the build`
+
+The Studio is free. If you like, you can buy me a coffee: https://paypal.me/PEttelt
