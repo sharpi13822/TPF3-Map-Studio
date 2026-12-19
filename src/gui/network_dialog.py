@@ -77,6 +77,10 @@ WIDEN_COMMAND = (
 )
 
 
+# Hoechste Hoehe des Ergebnisbereichs unten im Dialog (Pixel), darueber scrollt er.
+STATUS_MAX_HEIGHT = 180
+
+
 class NetworkDialog(QDialog):
 
     def __init__(self, parent, selection, osm):
@@ -346,7 +350,18 @@ class NetworkDialog(QDialog):
         )
         self.status_label.setWordWrap(True)
         self.status_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        outer.addWidget(self.status_label)
+        self.status_label.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+
+        # Das Ergebnis nach "Netz berechnen" kann sehr lang werden. Es scrollt
+        # deshalb in einem eigenen, niedrigen Bereich, damit die Einstellungen
+        # darueber auch auf kleinen Bildschirmen Platz behalten.
+        self._status_area = QScrollArea()
+        self._status_area.setWidgetResizable(True)
+        self._status_area.setFrameShape(QFrame.NoFrame)
+        self._status_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self._status_area.setMaximumHeight(STATUS_MAX_HEIGHT)
+        self._status_area.setWidget(self.status_label)
+        outer.addWidget(self._status_area)
 
         row = QHBoxLayout()
         outer.addLayout(row)
@@ -394,7 +409,7 @@ class NetworkDialog(QDialog):
 
         content = self._scroll_content.sizeHint()
         bottom = (
-            self.status_label.sizeHint().height()
+            min(self.status_label.sizeHint().height(), STATUS_MAX_HEIGHT)
             + self.compute_button.sizeHint().height()
         )
 

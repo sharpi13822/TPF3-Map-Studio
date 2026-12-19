@@ -6,7 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QRect
 from PySide6.QtWidgets import QApplication, QScrollArea
 
-from src.gui.network_dialog import NetworkDialog
+from src.gui.network_dialog import STATUS_MAX_HEIGHT, NetworkDialog
 
 _APP = QApplication.instance() or QApplication([])
 
@@ -40,6 +40,14 @@ class NetworkDialogScrollTest(unittest.TestCase):
         ):
             self.assertFalse(content.isAncestorOf(widget))
             self.assertTrue(dialog.isAncestorOf(widget))
+
+    def test_langes_ergebnis_scrollt_in_eigenem_bereich(self):
+        dialog = _dialog()
+        dialog.status_label.setText("\n".join(f"Zeile {i}" for i in range(60)))
+
+        area = dialog._status_area
+        self.assertIs(area.widget(), dialog.status_label)
+        self.assertLessEqual(area.maximumHeight(), STATUS_MAX_HEIGHT)
 
     def test_startgroesse_passt_auf_kleinen_bildschirm(self):
         dialog = _dialog()

@@ -4,7 +4,7 @@
 
 ### Behoben
 
-- **Dialog „Straßen und Gleise für das Spiel“ ließ sich nicht bis zum Ende scrollen**: Auf kleineren Bildschirmen war das Fenster höher als der Bildschirm, das untere Ende mit den Knöpfen war nicht erreichbar. Die Einstellungen liegen jetzt in einem Scrollbereich, Statuszeile und Knöpfe stehen fest unten, und das Fenster passt sich beim Öffnen der Bildschirmgröße an. Danke an ollidort für den Hinweis.
+- **Dialog „Straßen und Gleise für das Spiel“ ließ sich nicht bis zum Ende scrollen**: Auf kleineren Bildschirmen war das Fenster höher als der Bildschirm, das untere Ende mit den Knöpfen war nicht erreichbar. Die Einstellungen liegen jetzt in einem Scrollbereich, Statuszeile und Knöpfe stehen fest unten, das Fenster passt sich beim Öffnen der Bildschirmgröße an, und ein langes Ergebnis nach „Netz berechnen“ scrollt in einem eigenen Bereich. Danke an ollidort für den Hinweis.
 
 ### Download
 
@@ -18,7 +18,7 @@ Das Studio ist kostenlos. Wer mag, kann mir einen Kaffee spendieren: https://pay
 
 ### Fixed
 
-- **The "Roads and tracks for the game" dialog could not be scrolled to the end**: On smaller screens the window was taller than the screen and the bottom with the buttons could not be reached. The settings now sit in a scroll area, the status line and buttons stay fixed at the bottom, and the window fits the screen size when it opens. Thanks to ollidort for the report.
+- **The "Roads and tracks for the game" dialog could not be scrolled to the end**: On smaller screens the window was taller than the screen and the bottom with the buttons could not be reached. The settings now sit in a scroll area, the status line and buttons stay fixed at the bottom, the window fits the screen size when it opens, and a long result after "Calculate network" scrolls in its own area. Thanks to ollidort for the report.
 
 ### Download
 
