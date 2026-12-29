@@ -1024,6 +1024,12 @@ class MapController(QObject):
             "Starte OSM-Download..."
         )
 
+        try:
+            from src.osm.overpass_servers import load_settings as load_server_settings
+            self.overpass.apply_server_settings(load_server_settings())
+        except Exception as exc:  # Einstellungen kaputt: mit den freien Servern weiter
+            print("Overpass-Server-Einstellungen nicht lesbar:", exc)
+
         osm = self.overpass.download(
             selection,
             overpass_config,

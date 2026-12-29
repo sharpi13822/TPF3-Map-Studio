@@ -187,6 +187,10 @@ class OverpassClient:
         # bei jedem Download erneut abgewartet werden.
         self._preferred_server = None
 
+        # Gleichzeitige Kachel-Anfragen zu Beginn (freie Server: 2, mit
+        # eigenem Server bis 8, siehe apply_server_settings).
+        self.start_parallel = 2
+
         # Wird vom GUI-Thread gesetzt (cancel()), der Download-Thread
         # prueft ihn zwischen den Schritten.
         self._cancel = threading.Event()
@@ -358,6 +362,28 @@ class OverpassClient:
         except AttributeError:
             return ""
 
+    def apply_server_settings(self, settings):
+        """
+        Eigene Overpass-Server aus den Einstellungen uebernehmen (siehe
+        src/osm/overpass_servers.py). Ohne eigene Server bleibt alles beim
+        Alten: die drei freien Server, hoechstens zwei Anfragen zugleich.
+        """
+
+        from src.osm.overpass_servers import parallel_requests, server_list
+
+        servers = server_list(settings, OverpassClient.SERVERS)
+        if servers == list(OverpassClient.SERVERS):
+            self.__dict__.pop("SERVERS", None)
+        else:
+            self.SERVERS = servers
+
+        parallel = parallel_requests(settings)
+        self.workers = max(TILE_WORKERS, parallel)
+        self.start_parallel = parallel
+
+        if self._preferred_server not in self.SERVERS:
+            self._preferred_server = None
+
     def _fetch_json(self, query: str) -> dict:
         """Eine Abfrage mit Server-Fallback, liefert das rohe JSON."""
 
@@ -478,7 +504,7 @@ class OverpassClient:
 
         if pending:
 
-            self._allowed = max(1, min(2, int(self.workers), len(pending)))
+            self._allowed = max(1, min(int(self.start_parallel), int(self.workers), len(pending)))
             self._active = 0
 
             executor = ThreadPoolExecutor(

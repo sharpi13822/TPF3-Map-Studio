@@ -18,6 +18,7 @@ BOOL_KEYS = (
     "clip",
     "relative_values",
     "zones",
+    "water_streams",
 )
 
 FLOAT_KEYS = (
@@ -70,6 +71,10 @@ def sanitize_export_settings(raw) -> dict:
     source = raw.get("source")
     if isinstance(source, str) and source:
         result["source"] = source
+
+    names = raw.get("water_names")
+    if isinstance(names, str):
+        result["water_names"] = names.strip()[:300]
 
     if raw.get("clip_mode") in CLIP_MODES:
         result["clip_mode"] = raw["clip_mode"]

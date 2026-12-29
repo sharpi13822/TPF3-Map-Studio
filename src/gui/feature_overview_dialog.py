@@ -121,6 +121,13 @@ FEATURE_GROUPS = (
                 "ein.",
             ),
             (
+                "Overpass-Server...",
+                "Trägt eigene Overpass-Server ein (z. B. einen bezahlten "
+                "Zugang), die vor den freien Servern gefragt werden. Wahlweise "
+                "nur diese, mit bis zu 8 gleichzeitigen Anfragen. Der "
+                "Kachel-Cache bleibt erhalten.",
+            ),
+            (
                 "Overpass-Abfrage...",
                 "Stellt per Checkboxen ein, was aus OpenStreetMap geladen "
                 "wird: Gleistypen (Straßenbahn ein/aus), Straßentypen, "
@@ -279,6 +286,16 @@ FEATURE_GROUPS = (
                 "stimmen danach aber nicht mehr. Gewässer, die deutlich "
                 "höher liegen (Bergseen, Nebenflüsse), dienen nicht als "
                 "Bezug.",
+            ),
+            (
+                "Gewässerauswahl",
+                "Bestimmt, welche OSM-Gewässer beim Wasser zählen: „Kleine "
+                "Gewässer ignorieren“ lässt Teiche, Tümpel und Kiesgruben unter "
+                "einer Mindestfläche weg, ohne „Bäche (stream) einbeziehen“ "
+                "zählen nur Flüsse und Kanäle, und „Nur Gewässer mit diesem "
+                "Namen“ beschränkt alles auf bestimmte Flüsse und Seen (z. B. "
+                "Donau, Kamp, Stausee). Wirkt beim Heightmap-Bau, die geladenen "
+                "OSM-Daten bleiben unverändert.",
             ),
             (
                 "Gelände sanft mitsenken",

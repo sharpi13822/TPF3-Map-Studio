@@ -60,6 +60,7 @@ from src.core.recipe import (
 )
 from src.gui.mod_checker_dialog import ModCheckerDialog
 from src.gui.overpass_dialog import OverpassQueryDialog
+from src.gui.overpass_server_dialog import OverpassServerDialog
 from src.osm.overpass_client import OverpassCancelled  # noqa: F401
 from src.export.osm_xml_exporter import export_osm_xml
 from src.gui.short_segment_dialog import ShortSegmentDialog
@@ -1374,6 +1375,14 @@ class MainWindow(QMainWindow):
 
         overpass_config_action.triggered.connect(
             self._open_overpass_dialog
+        )
+
+        overpass_server_action = tools_menu.addAction(
+            tr("Overpass-Server...")
+        )
+
+        overpass_server_action.triggered.connect(
+            lambda: OverpassServerDialog(self).exec()
         )
 
         if VACUUMTUBE_IMPORTER:

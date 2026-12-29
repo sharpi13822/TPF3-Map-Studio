@@ -117,6 +117,7 @@ class HeightmapDialogDocumentedTest(unittest.TestCase):
         "Berg-, See- und Sumpf-Masken": "Berg-, See- und Sumpf-Masken",
         "Beschreibung zum Teilen": "Beschreibung zum Teilen",
         "Quellen kombinieren": "Quellen kombinieren",
+        "Bäche (stream) einbeziehen": "Bäche (stream)",
     }
     IGNORED = ("Anleitung (F1)", "Schließen", "Straßen und Gleise")
 
