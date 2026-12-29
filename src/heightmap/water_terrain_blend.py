@@ -161,6 +161,32 @@ def ring_is_usable(points: list[tuple[float, float]]) -> bool:
     return length > 0 and chord < 0.3 * length
 
 
+def ring_area_m2(latlons) -> float:
+    """
+    Flaeche eines geschlossenen Rings aus (lat, lon)-Punkten in m²
+    (oertliche Plattkarte um die Ringmitte, fuer kleine Gewaesser genau
+    genug). Weniger als drei Punkte = 0.
+    """
+
+    if len(latlons) < 3:
+        return 0.0
+
+    lat0 = sum(p[0] for p in latlons) / len(latlons)
+    kx = 111320.0 * math.cos(math.radians(lat0))
+    ky = 110540.0
+
+    xs = [p[1] * kx for p in latlons]
+    ys = [p[0] * ky for p in latlons]
+
+    total = 0.0
+    n = len(xs)
+    for i in range(n):
+        j = (i + 1) % n
+        total += xs[i] * ys[j] - xs[j] * ys[i]
+
+    return abs(total) / 2.0
+
+
 def build_water_mask(
     osm: OSMData,
     selection,
@@ -168,6 +194,7 @@ def build_water_mask(
     h_px: int,
     waterway_width_px: int = 3,
     waterway_types: frozenset[str] | None = None,
+    min_area_m2: float = 0.0,
 ) -> np.ndarray:
     """
     Baut eine binäre Maske (True=Wasser) in derselben Auflösung wie das
@@ -178,6 +205,10 @@ def build_water_mask(
     Tags "waterway" (z.B. {"river", "canal"} - ohne Bäche/Gräben). None =
     alle Wasserwege. Wasserflächen (Seen, Teiche, breite Flüsse als
     Fläche) sind davon nicht betroffen.
+
+    min_area_m2: Wasserflächen (Seen, Teiche, Kiesgruben ...) mit weniger
+    echter Fläche werden ausgelassen. Bei Multipolygonen zählt die Summe
+    der äußeren Ringe minus Inseln. 0 = alle Flächen.
     """
 
     center_lat, center_lon = selection.center
@@ -189,6 +220,17 @@ def build_water_mask(
 
     def way_points(way):
         return node_points(way.nodes)
+
+    def node_latlons(node_ids):
+        result = []
+        for node_id in node_ids:
+            node = osm.nodes.get(node_id)
+            if node is not None:
+                result.append((node.lat, node.lon))
+        return result
+
+    def too_small(area_m2: float) -> bool:
+        return min_area_m2 > 0 and area_m2 < min_area_m2
 
     def node_points(node_ids):
         points = []
@@ -205,6 +247,8 @@ def build_water_mask(
 
     # Eigenständige Wasserflächen (einfache geschlossene Polygone)
     for way in OSMFilter.water_ways(osm):
+        if too_small(ring_area_m2(node_latlons(way.nodes))):
+            continue
         points = way_points(way)
         if ring_is_usable(points):
             draw.polygon(points, fill=255)
@@ -225,12 +269,21 @@ def build_water_mask(
                 continue
             (inner_ways if member.role == "inner" else outer_ways).append(way)
 
-        for ring in assemble_rings([w.nodes for w in outer_ways]):
+        outer_rings = assemble_rings([w.nodes for w in outer_ways])
+        inner_rings = assemble_rings([w.nodes for w in inner_ways])
+
+        if min_area_m2 > 0:
+            area = sum(ring_area_m2(node_latlons(r)) for r in outer_rings)
+            area -= sum(ring_area_m2(node_latlons(r)) for r in inner_rings)
+            if too_small(area):
+                continue
+
+        for ring in outer_rings:
             points = node_points(ring)
             if ring_is_usable(points):
                 draw.polygon(points, fill=255)
 
-        for ring in assemble_rings([w.nodes for w in inner_ways]):
+        for ring in inner_rings:
             points = node_points(ring)
             if ring_is_usable(points):
                 draw.polygon(points, fill=0)

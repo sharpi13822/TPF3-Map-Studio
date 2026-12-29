@@ -199,6 +199,9 @@ RIVER_WIDTH_RANGE_PX = (1, 12)
 # ueber dem Talfluss und wuerden ihre Umgebung sonst unnatuerlich absenken.
 REFERENCE_WATERWAY_TYPES = frozenset({"river", "canal", "stream"})
 
+# Obergrenze fuer "Kleine Gewaesser ignorieren" (100 ha)
+WATER_MIN_AREA_MAX_M2 = 1_000_000.0
+
 
 class _WheelGuard(QObject):
     """
@@ -866,6 +869,37 @@ class HeightmapDialog(QDialog):
         river_row.addStretch(1)
         layout.addLayout(river_row)
         self._update_river_width_label()
+
+        # Kleine Gewaesser (Teiche, Tuempel, Kiesgruben) aus den
+        # Wassermasken lassen - in der Studio-Ansicht bleiben sie sichtbar.
+        min_area_row = QHBoxLayout()
+        min_area_row.addWidget(QLabel(tr("Kleine Gewässer ignorieren unter:")))
+        self.water_min_area_input = QDoubleSpinBox()
+        self.water_min_area_input.setDecimals(0)
+        self.water_min_area_input.setRange(0.0, WATER_MIN_AREA_MAX_M2)
+        self.water_min_area_input.setSingleStep(1000.0)
+        self.water_min_area_input.setValue(0.0)
+        self.water_min_area_input.setSuffix(" m²")
+        self.water_min_area_input.setSpecialValueText(tr("aus"))
+        self.water_min_area_input.setMinimumWidth(130)
+        self.water_min_area_input.setKeyboardTracking(False)
+        self.water_min_area_input.setToolTip(
+            tr("Seen, Teiche, Tümpel und Kiesgruben aus OpenStreetMap, die "
+            "kleiner sind, zählen beim Wasser nicht mit (Wasser nur dort, wo "
+            "OSM Wasser hat, Gefälle ausgleichen, Gelände sanft mitsenken). "
+            "Es zählt die echte Fläche. 10 000 m² = 1 ha, ein Fußballfeld "
+            "hat rund 7 000 m². In der Studio-Ansicht bleiben die Gewässer "
+            "sichtbar. Flüsse und Kanäle sind nicht betroffen.")
+        )
+        self.water_min_area_input.valueChanged.connect(
+            self._on_water_min_area_changed
+        )
+        min_area_row.addWidget(self.water_min_area_input)
+        self.water_min_area_label = QLabel()
+        min_area_row.addWidget(self.water_min_area_label)
+        min_area_row.addStretch(1)
+        layout.addLayout(min_area_row)
+        self._update_water_min_area_label()
 
         self.water_blend_checkbox = QCheckBox(
             tr("Terrain sanft ans Wasserniveau anpassen")
@@ -2599,6 +2633,7 @@ class HeightmapDialog(QDialog):
                 w_px,
                 h_px,
                 waterway_types=frozenset(),
+                min_area_m2=self.water_min_area_input.value(),
             )
 
         return self._lake_mask
@@ -2629,6 +2664,7 @@ class HeightmapDialog(QDialog):
                     h_px,
                     waterway_width_px=self.river_width_input.value(),
                     waterway_types=REFERENCE_WATERWAY_TYPES,
+                    min_area_m2=self.water_min_area_input.value(),
                 )
 
             finally:
@@ -3137,6 +3173,7 @@ class HeightmapDialog(QDialog):
             self.enforce_max_rise_input.value(),
             self.water_level_input.value(),
             self.river_width_input.value(),
+            self.water_min_area_input.value(),
         )
 
     def _on_river_width_changed(self, _value: int):
@@ -3152,6 +3189,29 @@ class HeightmapDialog(QDialog):
         self._update_water_check_note()
 
         self._update_preview()
+
+    def _on_water_min_area_changed(self, _value: float):
+        """Neue Mindestfläche: Wassermasken neu bauen und Vorschau aktualisieren."""
+
+        self._update_water_min_area_label()
+
+        self._water_mask = None
+        self._reference_mask = None
+        self._lake_mask = None
+
+        self._reset_processed_cache()
+
+        self._update_water_check_note()
+
+        self._update_preview()
+
+    def _update_water_min_area_label(self):
+
+        value = self.water_min_area_input.value()
+
+        self.water_min_area_label.setText(
+            "= {ha:.1f} ha".format(ha=value / 10000.0) if value > 0 else ""
+        )
 
     def _update_river_width_label(self):
 
@@ -3980,6 +4040,7 @@ class HeightmapDialog(QDialog):
             ("enforce_max_rise", self.enforce_max_rise_input),
             ("blend_transition", self.transition_input),
             ("blend_max_rise", self.blend_max_rise_input),
+            ("water_min_area", self.water_min_area_input),
             ("clip_min", self.clip_min_input),
             ("clip_max", self.clip_max_input),
             ("rock", self.rock_input),

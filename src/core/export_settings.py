@@ -36,6 +36,7 @@ FLOAT_KEYS = (
     "enforce_max_rise",
     "blend_transition",
     "blend_max_rise",
+    "water_min_area",
     "clip_min",
     "clip_max",
     "rock",

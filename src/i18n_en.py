@@ -2237,6 +2237,9 @@ CATALOG.update({
     "Flussbreite:": "River width:",
     " Pixel": " pixels",
     "= {m:.0f} m im Spiel": "= {m:.0f} m in game",
+    "Kleine Gewässer ignorieren unter:": "Ignore small water bodies below:",
+    "aus": "off",
+    "Seen, Teiche, Tümpel und Kiesgruben aus OpenStreetMap, die kleiner sind, zählen beim Wasser nicht mit (Wasser nur dort, wo OSM Wasser hat, Gefälle ausgleichen, Gelände sanft mitsenken). Es zählt die echte Fläche. 10 000 m² = 1 ha, ein Fußballfeld hat rund 7 000 m². In der Studio-Ansicht bleiben die Gewässer sichtbar. Flüsse und Kanäle sind nicht betroffen.": "Lakes, ponds, pools and gravel pits from OpenStreetMap that are smaller than this do not count as water (water only where OSM has water, equalise river gradient, lower terrain gently around lakes). The real area counts. 10,000 m² = 1 ha, a football pitch is about 7,000 m². The water bodies stay visible in the Studio view. Rivers and canals are not affected.",
     "Breite, mit der Flüsse und Kanäle aus OpenStreetMap gezeichnet werden (1 Pixel = 4 m im Spiel). Sie wird nicht mit dem Stauchfaktor kleiner. Breiter = besser befahrbar für Schiffe, aber auch breiteres Wasser.":
         "Width used to draw rivers and canals from OpenStreetMap (1 pixel = 4 m in game). It does not shrink with the compression factor. Wider = easier for ships, but also wider water.",
 })
