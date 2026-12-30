@@ -39,6 +39,8 @@ from src.heightmap.biome_mask import (
     mask_size_for_selection,
     save_biome_png,
     thin_forest_by_height,
+    TREE_BIOMES,
+    TREELESS_BIOME,
 )
 from src.heightmap.nature_plan_export import save_plan_for_mask
 from src.heightmap.tpf3_paths import find_tpf3_heightmaps_folder
@@ -146,10 +148,11 @@ class BiomeMaskDialog(QDialog):
 
         self.thin_checkbox = QCheckBox(tr("Bäume in der Höhe ausdünnen"))
         self.thin_checkbox.setToolTip(
-            tr("Ersetzt Biom 1 (Wiese mit Baumgruppen) ab der Grenze durch "
-               "ein Biom ohne Bäume. Die Höhe kommt aus dem Heightmap-Dialog "
-               "(mit allen Einstellungen). Ob die übrigen Biome Bäume "
-               "haben, ist im Spiel nicht geprüft.")
+            tr("Ersetzt ab der Grenze alle Biome, in denen das Spiel beim "
+               "Heightmap-Import Bäume setzt (Biom 1, 2 und 3), durch ein "
+               "Biom ohne Bäume (Biom 4 oder 0). Die Höhe kommt aus dem "
+               "Heightmap-Dialog (mit allen Einstellungen). Geprüft für "
+               "gemäßigtes Klima.")
         )
         self.thin_checkbox.setEnabled(self._heights is not None)
         form.addRow(self.thin_checkbox)
@@ -174,8 +177,12 @@ class BiomeMaskDialog(QDialog):
         form.addRow(tr("Weicher Übergang (m darunter):"), self.thin_band_input)
 
         self.thin_biome_box = QComboBox()
+        self.thin_biome_box.addItem(BIOME_NAMES[TREELESS_BIOME], TREELESS_BIOME)
         self.thin_biome_box.addItem(BIOME_NAMES[0], 0)
-        self.thin_biome_box.addItem(BIOME_NAMES[2], 2)
+        self.thin_biome_box.setToolTip(
+            tr("Biom 4 und Biom 0 bekommen beim Heightmap-Import keine Bäume. "
+               "Biom 2 eignet sich nicht, dort setzt das Spiel ab etwa 30 m Wald.")
+        )
         form.addRow(tr("Ersatzbiom:"), self.thin_biome_box)
 
         self.preview_label = QLabel(tr("Noch keine Vorschau."))
@@ -293,6 +300,7 @@ class BiomeMaskDialog(QDialog):
                 int(self.thin_biome_box.currentData()),
                 band_m=self.thin_band_input.value(),
                 pixel_m=meters_per_pixel,
+                tree_biomes=TREE_BIOMES,
             )
 
         self._index = index

@@ -14,6 +14,18 @@ Wie die fuenf Biome aussehen (im Spiel gesehen, 01.10.2026):
     Biom 3  trockene Steppe (gelbbraun)
     Biom 4  gruen-braun gemischt (Savanne)
 
+Welche Baeume das Spiel setzt (Import-Generator "Gemaessigt (Import)",
+temperate_import_gen.tree.lua, gelesen am 30.12.2026). Hoehen in Metern
+ueber dem Wasserspiegel; alles auf/unter Wasserhoehe zaehlt als Biom 0:
+    Biom 0  keine Baeume
+    Biom 1  Laubwald-Inseln und Einzelbaeume, unabhaengig von der Hoehe
+    Biom 2  Wald, aber erst ab etwa 30-35 m und bei passender Steigung
+    Biom 3  Nadelbaeume zwischen etwa 2 und 310 m, nach oben duenner
+    Biom 4  Baeume nur im alpinen Bereich (100-1000 m plus Gebirgsmaske
+            des Generators), bei importierten Karten praktisch keine
+Baumfreie Flaechen also ueber Biom 0 oder Biom 4. Die anderen Klimazonen
+haben eigene Generatoren und sind nicht geprueft.
+
 Die Zuordnung "OSM-Landnutzung -> Biom" in DEFAULT_ASSIGNMENT ist ein
 VORSCHLAG nach dem Aussehen der Biome und im Spiel noch nicht geprueft.
 Im Dialog laesst sie sich je Kategorie aendern.
@@ -44,6 +56,12 @@ BIOME_NAMES = (
     tr("Biom 3 - trockene Steppe"),
     tr("Biom 4 - gruen-braun gemischt"),
 )
+
+# Biome, in denen der Import-Generator Baeume setzt (siehe oben).
+TREE_BIOMES = (1, 2, 3)
+
+# Ersatzbiom fuer die Baumgrenze: im Import-Generator ohne Baeume.
+TREELESS_BIOME = 4
 
 # Biom fuer alles, was keine Kategorie trifft (und fuer Wasser).
 BACKGROUND_BIOME = 0
@@ -288,10 +306,13 @@ def thin_forest_by_height(
     band_m: float = 0.0,
     pixel_m: float = 8.0,
     patch_m: float = 24.0,
+    tree_biomes: tuple[int, ...] = (1,),
 ) -> np.ndarray:
     """
-    Ersetzt Biom 1 (Wiese mit Baumgruppen) durch ein Biom ohne Baeume, wo
-    das Gelaende mindestens limit_m ueber dem Wasserspiegel liegt. Das
+    Ersetzt die Biome in tree_biomes (Standard: nur Biom 1) durch ein Biom
+    ohne Baeume, wo das Gelaende mindestens limit_m ueber dem Wasserspiegel
+    liegt. Fuer eine echte Baumgrenze TREE_BIOMES und TREELESS_BIOME
+    verwenden, denn das Spiel setzt auch in Biom 2 und 3 Baeume. Das
     Hoehenraster darf eine andere Groesse als die Maske haben (Naechster
     Nachbar). Liefert eine neue Kopie.
 
@@ -315,7 +336,7 @@ def thin_forest_by_height(
     )
 
     limit = np.float32(limit_m)
-    forest = result == 1
+    forest = np.isin(result, np.asarray(tree_biomes, dtype=result.dtype))
 
     result[forest & (above >= limit)] = replacement_biome
 

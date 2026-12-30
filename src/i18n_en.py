@@ -1415,8 +1415,10 @@ guide of the heightmap dialog (F1).</p>
         "Shows green, rock and snow in the preview according to the height above the water level. You set the rock limit and snow limit with the field or the slider (estimates, for the preview only, not for the export). Below it are the maximum and the area shares. The slider under 'Compress elevations to:' recalculates when you release it. In the game, real rock also depends on the slope.",
     'Bäume in der Höhe ausdünnen':
         'Thin out trees at altitude',
-    'Ersetzt Biom 1 (Wiese mit Baumgruppen) ab der Grenze durch ein Biom ohne Bäume. Die Höhe kommt aus dem Heightmap-Dialog (mit allen Einstellungen). Ob die übrigen Biome Bäume haben, ist im Spiel nicht geprüft.':
-        'Replaces biome 1 (meadow with groups of trees) above the limit with a biome without trees. The height comes from the heightmap dialog (with all its settings). Whether the other biomes have trees has not been checked in the game.',
+    'Ersetzt ab der Grenze alle Biome, in denen das Spiel beim Heightmap-Import Bäume setzt (Biom 1, 2 und 3), durch ein Biom ohne Bäume (Biom 4 oder 0). Die Höhe kommt aus dem Heightmap-Dialog (mit allen Einstellungen). Geprüft für gemäßigtes Klima.':
+        'Above the limit, replaces all biomes in which the game places trees on heightmap import (biomes 1, 2 and 3) with a biome without trees (biome 4 or 0). The height comes from the heightmap dialog (with all its settings). Checked for the temperate climate.',
+    'Biom 4 und Biom 0 bekommen beim Heightmap-Import keine Bäume. Biom 2 eignet sich nicht, dort setzt das Spiel ab etwa 30 m Wald.':
+        'Biome 4 and biome 0 get no trees on heightmap import. Biome 2 is not suitable, the game places forest there from about 30 m.',
     'Baumgrenze (m über Wasser):':
         'Tree limit (m above water):',
     'Ersatzbiom:':

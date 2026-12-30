@@ -17,12 +17,54 @@ from pathlib import Path
 
 TPF3_STEAM_APP_ID = "3493540"
 
+# Windows-Laufwerkstypen (GetDriveTypeW): nur feste und Wechsel-Laufwerke
+# durchsuchen. Netzlaufwerke (4) und CD/DVD (5) nicht - ein getrenntes
+# Netzlaufwerk laesst jede Pruefung bis zum Zeitlimit haengen, das waren bei
+# einem Nutzer mehrere Minuten bis zum Speichern-Dialog.
+_DRIVE_REMOVABLE = 2
+_DRIVE_FIXED = 3
 
-def _steam_roots() -> list[Path]:
+# Einmal gefundener Ordner wird fuer die Sitzung gemerkt.
+_found_cache: list[Path] = []
 
-    roots: list[Path] = []
 
-    # Windows: Steam-Pfad aus der Registry (zuverlaessigste Quelle)
+def _local_drive_letters(get_mask=None, get_type=None) -> list[str]:
+    """Buchstaben der lokalen Laufwerke (ohne Netz- und CD-Laufwerke).
+
+    get_mask/get_type nur fuer Tests; unter Windows kommen sie aus kernel32.
+    Fehlt beides (kein Windows), gibt es keine Laufwerke.
+    """
+
+    if get_mask is None or get_type is None:
+        try:
+            import ctypes
+
+            kernel32 = ctypes.windll.kernel32
+            get_mask = kernel32.GetLogicalDrives
+            get_type = kernel32.GetDriveTypeW
+        except Exception:
+            return []
+
+    try:
+        mask = int(get_mask())
+    except Exception:
+        return []
+
+    letters = []
+    for i, letter in enumerate(string.ascii_uppercase):
+        if not mask & (1 << i):
+            continue
+        try:
+            kind = int(get_type(f"{letter}:\\"))
+        except Exception:
+            continue
+        if kind in (_DRIVE_FIXED, _DRIVE_REMOVABLE):
+            letters.append(letter)
+    return letters
+
+
+def _registry_steam_root() -> list[Path]:
+
     try:
         import winreg  # nur unter Windows vorhanden
 
@@ -30,13 +72,21 @@ def _steam_roots() -> list[Path]:
             winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam"
         ) as key:
             value, _ = winreg.QueryValueEx(key, "SteamPath")
-            roots.append(Path(value))
+            return [Path(value)]
     except Exception:
-        pass
+        return []
 
-    # Typische Orte auf allen Laufwerken (Windows)
-    if os.name == "nt":
-        for letter in string.ascii_uppercase:
+
+def _steam_roots(drive_letters=None) -> list[Path]:
+
+    roots: list[Path] = []
+
+    # Typische Orte auf den lokalen Laufwerken (Windows)
+    if drive_letters is None:
+        drive_letters = _local_drive_letters() if os.name == "nt" else []
+
+    if drive_letters:
+        for letter in drive_letters:
             drive = Path(f"{letter}:/")
             for sub in ("Steam", "Program Files (x86)/Steam", "Program Files/Steam"):
                 roots.append(drive / sub)
@@ -68,15 +118,11 @@ def _other_store_folders() -> list[Path]:
     return folders
 
 
-def find_tpf3_heightmaps_folder() -> Path | None:
-    """Gibt den heightmaps-Ordner zurueck, sonst None. Bei mehreren
-    Steam-Konten gewinnt der zuletzt veraenderte Ordner."""
+def _heightmaps_in_roots(roots, seen: set[str]) -> list[Path]:
 
     found: list[Path] = []
 
-    seen: set[str] = set()
-
-    for root in _steam_roots():
+    for root in roots:
 
         key = str(root).lower()
 
@@ -99,6 +145,31 @@ def find_tpf3_heightmaps_folder() -> Path | None:
         except OSError:
             continue
 
+    return found
+
+
+def find_tpf3_heightmaps_folder() -> Path | None:
+    """Gibt den heightmaps-Ordner zurueck, sonst None. Bei mehreren
+    Steam-Konten gewinnt der zuletzt veraenderte Ordner.
+
+    Reihenfolge: gemerktes Ergebnis, Steam-Pfad aus der Registry, erst wenn
+    dort nichts liegt die typischen Orte auf den lokalen Laufwerken."""
+
+    for cached in _found_cache:
+        try:
+            if cached.is_dir():
+                return cached
+        except OSError:
+            pass
+    _found_cache.clear()
+
+    seen: set[str] = set()
+
+    found = _heightmaps_in_roots(_registry_steam_root(), seen)
+
+    if not found:
+        found = _heightmaps_in_roots(_steam_roots(), seen)
+
     for folder in _other_store_folders():
         try:
             if folder.is_dir():
@@ -109,4 +180,6 @@ def find_tpf3_heightmaps_folder() -> Path | None:
     if not found:
         return None
 
-    return max(found, key=lambda p: p.stat().st_mtime)
+    result = max(found, key=lambda p: p.stat().st_mtime)
+    _found_cache.append(result)
+    return result
