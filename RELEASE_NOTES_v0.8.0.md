@@ -14,7 +14,7 @@
 
 `TPF3-Map-Studio-v0.8.0-win64.zip` entpacken und `TPF3-Map-Studio.exe` starten.
 
-SHA-256: `wird nach dem Bauen eingetragen`
+SHA-256: `0121206fae0331c1f2acb1cb2fd3cc4f6af2e56053d681dcf6eed20c91c11b76`
 
 Das Studio ist kostenlos. Wer mag, kann mir einen Kaffee spendieren: https://paypal.me/PEttelt
 
@@ -32,6 +32,6 @@ Das Studio ist kostenlos. Wer mag, kann mir einen Kaffee spendieren: https://pay
 
 Unzip `TPF3-Map-Studio-v0.8.0-win64.zip` and start `TPF3-Map-Studio.exe`.
 
-SHA-256: `added after the build`
+SHA-256: `0121206fae0331c1f2acb1cb2fd3cc4f6af2e56053d681dcf6eed20c91c11b76`
 
 The Studio is free. If you like, you can buy me a coffee: https://paypal.me/PEttelt
