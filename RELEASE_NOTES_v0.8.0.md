@@ -1,4 +1,4 @@
-# TPF3 Map Studio v0.7.9
+# TPF3 Map Studio v0.8.0
 
 ## Deutsch
 
@@ -12,7 +12,7 @@
 
 ### Download
 
-`TPF3-Map-Studio-v0.7.9-win64.zip` entpacken und `TPF3-Map-Studio.exe` starten.
+`TPF3-Map-Studio-v0.8.0-win64.zip` entpacken und `TPF3-Map-Studio.exe` starten.
 
 SHA-256: `wird nach dem Bauen eingetragen`
 
@@ -30,7 +30,7 @@ Das Studio ist kostenlos. Wer mag, kann mir einen Kaffee spendieren: https://pay
 
 ### Download
 
-Unzip `TPF3-Map-Studio-v0.7.9-win64.zip` and start `TPF3-Map-Studio.exe`.
+Unzip `TPF3-Map-Studio-v0.8.0-win64.zip` and start `TPF3-Map-Studio.exe`.
 
 SHA-256: `added after the build`
 
